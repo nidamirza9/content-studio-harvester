@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground: #1a1a18;
+}
+
+body {
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Ensure DM Mono applies via CSS variable where needed */
+.font-mono,
+[style*="DM Mono"] {
+  font-family: var(--font-dm-mono), "Courier New", monospace;
+}

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Content Studio — Harvester (Slide deck)</title>
+  <style>
+    :root {
+      --bg: #0c0c0f;
+      --card: #16161c;
+      --line: #2e2e38;
+      --text: #f4f4f5;
+      --dim: #a1a1aa;
+      --accent: #6366f1;
+      --accent2: #22d3ee;
+      --ok: #4ade80;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+    #deck {
+      position: fixed;
+      inset: 0;
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: clamp(1rem, 4vw, 3rem);
+      text-align: center;
+      animation: in 0.35s ease;
+    }
+    .slide.active { display: flex; }
+    @keyframes in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .slide-inner { max-width: 52rem; width: 100%; }
+    .kicker {
+      font-size: clamp(0.75rem, 2vw, 0.85rem);
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 0.75rem;
+    }
+    h1 {
+      font-size: clamp(1.75rem, 5vw, 3rem);
+      font-weight: 700;
+      margin: 0 0 0.5rem;
+      line-height: 1.15;
+    }
+    h2 {
+      font-size: clamp(1.35rem, 3.5vw, 2rem);
+      font-weight: 700;
+      margin: 0 0 1rem;
+    }
+    .lead {
+      font-size: clamp(1rem, 2.4vw, 1.25rem);
+      color: var(--dim);
+      max-width: 36rem;
+      margin: 0 auto 1.5rem;
+      line-height: 1.5;
+    }
+    ul.story {
+      text-align: left;
+      max-width: 34rem;
+      margin: 0 auto;
+      padding-left: 1.2rem;
+      font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+      color: var(--dim);
+      line-height: 1.65;
+    }
+    ul.story li { margin-bottom: 0.6rem; }
+    ul.story strong { color: var(--text); }
+    .grid4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      max-width: 40rem;
+      margin: 0 auto;
+    }
+    @media (min-width: 640px) {
+      .grid4 { grid-template-columns: repeat(4, 1fr); }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1rem 0.75rem;
+      font-size: clamp(0.8rem, 1.8vw, 0.95rem);
+    }
+    .card b { display: block; color: var(--accent2); font-size: 0.75rem; margin-bottom: 0.35rem; }
+    .checklist {
+      text-align: left;
+      max-width: 28rem;
+      margin: 0 auto;
+      font-size: clamp(0.9rem, 2vw, 1.05rem);
+      color: var(--dim);
+      line-height: 1.8;
+    }
+    .checklist span { color: var(--ok); margin-right: 0.35rem; }
+    #nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: linear-gradient(transparent, rgba(0,0,0,0.85));
+      z-index: 10;
+    }
+    #nav button {
+      width: 3rem;
+      height: 3rem;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      font-size: 1.25rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    #nav button:hover { border-color: var(--accent); color: var(--accent2); }
+    #nav button:disabled { opacity: 0.35; cursor: not-allowed; }
+    #dots {
+      display: flex;
+      gap: 6px;
+      margin: 0 0.5rem;
+    }
+    #dots button {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 0;
+      padding: 0;
+      background: var(--line);
+      cursor: pointer;
+    }
+    #dots button.on { background: var(--accent); transform: scale(1.2); }
+    #hint {
+      position: fixed;
+      top: 0.75rem;
+      right: 1rem;
+      font-size: 0.7rem;
+      color: var(--dim);
+      z-index: 10;
+    }
+    /* Demo slide */
+    .demo-wrap { text-align: left; max-width: 56rem; width: 100%; }
+    .demo-wrap h2 { text-align: center; margin-bottom: 0.75rem; }
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 0.75rem;
+      align-items: stretch;
+    }
+    @media (max-width: 800px) {
+      .demo-grid { grid-template-columns: 1fr; }
+      .slide.demo-slide { justify-content: flex-start; padding-top: 2.5rem; overflow-y: auto; }
+    }
+    .demo-box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.65rem;
+      font-size: 0.75rem;
+    }
+    .demo-box label { display: block; color: var(--dim); margin-bottom: 0.25rem; font-weight: 600; }
+    textarea.d {
+      width: 100%;
+      min-height: 52px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.7rem;
+      padding: 0.4rem;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: #09090b;
+      color: var(--text);
+      resize: vertical;
+    }
+    .demo-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+    .demo-box button {
+      font-size: 0.7rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .demo-box button.sec { background: transparent; color: var(--text); }
+    iframe#pv {
+      width: 100%;
+      height: 200px;
+      border: 0;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .map-list { max-height: 140px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 0.65rem; color: var(--dim); }
+    .map-line { border-bottom: 1px solid var(--line); padding: 0.25rem 0; }
+    table.mini { width: 100%; font-size: 0.65rem; border-collapse: collapse; margin-top: 0.35rem; }
+    table.mini th, table.mini td { border: 1px solid var(--line); padding: 0.25rem; text-align: left; }
+    table.mini th { color: var(--dim); }
+  </style>
+</head>
+<body>
+  <p id="hint">← → or space · tap dots</p>
+  <div id="deck" aria-live="polite">
+    <section class="slide active" data-i="0">
+      <div class="slide-inner">
+        <p class="kicker">QA · content intelligence</p>
+        <h1>Content Studio — Harvester</h1>
+        <p class="lead">Map pages visually, reuse mappings across URLs, export structured data. This deck runs fully offline—safe for locked-down conference Wi‑Fi.</p>
+      </div>
+    </section>
+
+    <section class="slide" data-i="1">
+      <div class="slide-inner">
+        <p class="kicker">The problem</p>
+        <h2>Manual checks do not scale</h2>
+        <ul class="story">
+          <li><strong>Copy-paste</strong> across dozens of URLs is slow and error-prone.</li>
+          <li><strong>Selectors live in people’s heads</strong>, not in a reusable template.</li>
+          <li><strong>Stakeholders need proof</strong> before we invest in a full Next.js build.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide" data-i="2">
+      <div class="slide-inner">
+        <p class="kicker">The product story</p>
+        <h2>Four beats</h2>
+        <div class="grid4">
+          <div class="card"><b>1 · Ingest</b>One or many live URLs; server fetches HTML (Cheerio or Puppeteer).</div>
+          <div class="card"><b>2 · Map</b>Click elements in preview; store field names + CSS selectors.</div>
+          <div class="card"><b>3 · Extract</b>Run the same mapping on every URL; normalize text.</div>
+          <div class="card"><b>4 · Export</b>JSON, CSV, and Excel for audits and spreadsheets.</div>
+        </div>
+        <p class="lead" style="margin-top:1.25rem;margin-bottom:0">Production adds templates, retries, and access controls—this deck shows the concept.</p>
+      </div>
+    </section>
+
+    <section class="slide" data-i="3">
+      <div class="slide-inner">
+        <p class="kicker">Stack (mandatory)</p>
+        <h2>What we agreed to build</h2>
+        <div class="checklist">
+          <div><span>✓</span>Next.js App Router + TypeScript + Tailwind</div>
+          <div><span>✓</span>Cheerio / Puppeteer for real fetches</div>
+          <div><span>✓</span>json2csv + SheetJS in the shipped app for CSV / xlsx</div>
+          <div><span>✓</span>Modular hooks and services; clear errors when sites block bots</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-i="4">
+      <div class="slide-inner">
+        <p class="kicker">Security &amp; honesty</p>
+        <h2>What we tell the business</h2>
+        <ul class="story">
+          <li>Scraping runs <strong>server-side</strong>; some sites will block or require a headless browser.</li>
+          <li>We surface <strong>clear failures</strong> per URL instead of silent empty exports.</li>
+          <li>This slide deck has <strong>no network calls</strong>; the next slide is a toy DOM inside the page only.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide demo-slide" data-i="5">
+      <div class="slide-inner demo-wrap">
+        <p class="kicker">Optional 60-second hands-on</p>
+        <h2>Mini demo (embedded)</h2>
+        <div class="demo-grid">
+          <div>
+            <div class="demo-box" style="margin-bottom:0.5rem">
+              <label>URLs (one per line)</label>
+              <textarea class="d" id="urls">https://demo.example/a
+https://demo.example/b</textarea>
+              <div class="demo-row">
+                <button type="button" id="go">Load preview</button>
+                <button type="button" class="sec" id="clr">Clear maps</button>
+              </div>
+            </div>
+            <div class="demo-box">
+              <label>Preview — click an element to map it</label>
+              <iframe id="pv" title="Preview" sandbox="allow-scripts allow-same-origin"></iframe>
+            </div>
+            <div class="demo-box" style="margin-top:0.5rem">
+              <label>Next field name</label>
+              <input id="fld" type="text" value="title" style="width:100%;font-family:monospace;font-size:0.7rem;padding:0.35rem;border-radius:6px;border:1px solid var(--line);background:#09090b;color:var(--text)" />
+              <div class="demo-row">
+                <button type="button" id="ex">Extract</button>
+                <button type="button" class="sec" id="dj">JSON</button>
+                <button type="button" class="sec" id="dc">CSV</button>
+              </div>
+              <div id="tbl"></div>
+            </div>
+          </div>
+          <div class="demo-box">
+            <label>Mappings</label>
+            <div class="map-list" id="maps"></div>
+          </div>
+        </div>
+        <p class="lead" style="margin-top:0.75rem;font-size:0.8rem">Excel export lives in the richer <code>presentation.html</code> prototype (SheetJS CDN). Here: JSON + CSV only, all local.</p>
+      </div>
+    </section>
+
+    <section class="slide" data-i="6">
+      <div class="slide-inner">
+        <p class="kicker">Wrap-up</p>
+        <h2>Ask for a green light</h2>
+        <ul class="story">
+          <li>We have <strong>two prototypes</strong>: this deck (story + offline demo) and <code>presentation.html</code> (full dashboard + Excel).</li>
+          <li>Next step: <strong>Next.js implementation</strong> in <code>content-studio-harvester/</code> with real fetch pipelines.</li>
+          <li>Questions?</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <nav id="nav" aria-label="Slide navigation">
+    <button type="button" id="prev" aria-label="Previous slide">←</button>
+    <div id="dots"></div>
+    <button type="button" id="next" aria-label="Next slide">→</button>
+  </nav>
+
+  <script>
+    (function () {
+      var slides = [].slice.call(document.querySelectorAll("#deck .slide"));
+      var n = slides.length;
+      var i = 0;
+      var dots = document.getElementById("dots");
+      var prev = document.getElementById("prev");
+      var next = document.getElementById("next");
+
+      for (var d = 0; d < n; d++) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("aria-label", "Go to slide " + (d + 1));
+        b.dataset.go = String(d);
+        dots.appendChild(b);
+      }
+
+      function show(idx) {
+        if (idx < 0) idx = 0;
+        if (idx >= n) idx = n - 1;
+        i = idx;
+        slides.forEach(function (s, j) {
+          s.classList.toggle("active", j === i);
+        });
+        [].forEach.call(dots.children, function (dot, j) {
+          dot.classList.toggle("on", j === i);
+        });
+        prev.disabled = i === 0;
+        next.disabled = i === n - 1;
+      }
+
+      dots.addEventListener("click", function (e) {
+        var t = e.target;
+        if (t.dataset.go != null) show(Number(t.dataset.go));
+      });
+      prev.addEventListener("click", function () { show(i - 1); });
+      next.addEventListener("click", function () { show(i + 1); });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+          e.preventDefault();
+          show(i + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          show(i - 1);
+        } else if (e.key === "Home") show(0);
+        else if (e.key === "End") show(n - 1);
+      });
+
+      show(0);
+
+      /* --- embedded demo (offline) --- */
+      var srcdoc =
+        "<!DOCTYPE html><html><head><meta charset='utf-8'><style>body{margin:16px;font-family:sans-serif}h1{font-size:18px;cursor:pointer}p{cursor:pointer;color:#444}</style></head><body>" +
+        "<h1 id='t'>Demo product title</h1><p id='d'>Short description text for mapping.</p>" +
+        "<script>" +
+        "function sel(el){if(el.id)return'#'+el.id;var p=[],n=el;while(n&&n!==document.body){var t=n.tagName.toLowerCase(),pa=n.parentElement;if(pa){var same=[].filter.call(pa.children,function(c){return c.tagName===n.tagName});if(same.length>1)t+=':nth-of-type('+([].indexOf.call(same,n)+1)+')';}p.unshift(t);n=pa;}return p.join(' > ');}" +
+        "var L;document.body.addEventListener('click',function(e){var t=e.target;if(t===document.body)return;e.preventDefault();if(L){L.style.outline='';}L=t;t.style.outline='3px solid #6366f1';parent.postMessage({type:'m',s:sel(t),x:(t.innerText||'').trim().slice(0,120)},'*');},true);" +
+        "<\/script></body></html>";
+
+      var maps = [];
+      var rows = [];
+      var pv = document.getElementById("pv");
+      var mapsEl = document.getElementById("maps");
+      var tbl = document.getElementById("tbl");
+
+      function drawMaps() {
+        mapsEl.innerHTML = maps.length
+          ? maps
+              .map(function (m, idx) {
+                return (
+                  "<div class='map-line'><strong style='color:#a5b4fc'>" +
+                  esc(m.f) +
+                  "</strong><br>" +
+                  esc(m.s) +
+                  " <button type='button' data-x='" +
+                  idx +
+                  "' style='font-size:10px'>×</button></div>"
+                );
+              })
+              .join("")
+          : "<span style='opacity:0.6'>Click preview…</span>";
+        mapsEl.querySelectorAll("button[data-x]").forEach(function (btn) {
+          btn.onclick = function () {
+            maps.splice(Number(btn.getAttribute("data-x")), 1);
+            drawMaps();
+          };
+        });
+      }
+
+      function esc(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      window.addEventListener("message", function (ev) {
+        var d = ev.data;
+        if (!d || d.type !== "m") return;
+        var f = (document.getElementById("fld").value || "field").trim();
+        maps.push({ f: f, s: d.s });
+        var nx = ["title", "description", "price"];
+        document.getElementById("fld").value = nx[maps.length % nx.length];
+        drawMaps();
+      });
+
+      document.getElementById("go").onclick = function () {
+        pv.srcdoc = srcdoc;
+      };
+      document.getElementById("clr").onclick = function () {
+        maps = [];
+        drawMaps();
+        tbl.innerHTML = "";
+        rows = [];
+      };
+      drawMaps();
+
+      document.getElementById("ex").onclick = function () {
+        var doc = pv.contentDocument;
+        if (!doc || !maps.length) {
+          tbl.innerHTML = "<p style='color:#f87171;margin:0.25rem 0 0'>Load preview and add mappings first.</p>";
+          return;
+        }
+        var lines = document
+          .getElementById("urls")
+          .value.split(/\r?\n/)
+          .map(function (l) {
+            return l.trim();
+          })
+          .filter(Boolean);
+        rows = [];
+        for (var u = 0; u < lines.length; u++) {
+          var row = { url: lines[u] };
+          for (var m = 0; m < maps.length; m++) {
+            try {
+              var el = doc.querySelector(maps[m].s);
+              row[maps[m].f] = el ? (el.textContent || "").replace(/\s+/g, " ").trim() : "";
+            } catch (e) {
+              row[maps[m].f] = "";
+            }
+          }
+          rows.push(row);
+        }
+        if (!rows.length) return;
+        var keys = Object.keys(rows[0]);
+        var th = "<tr>" + keys.map(function (k) { return "<th>" + esc(k) + "</th>"; }).join("") + "</tr>";
+        var tb = rows
+          .map(function (r) {
+            return (
+              "<tr>" +
+              keys
+                .map(function (k) {
+                  return "<td>" + esc(String(r[k] ?? "")) + "</td>";
+                })
+                .join("") +
+              "</tr>"
+            );
+          })
+          .join("");
+        tbl.innerHTML = "<table class='mini'><thead>" + th + "</thead><tbody>" + tb + "</tbody></table>";
+      };
+
+      function dl(name, mime, body) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([body], { type: mime }));
+        a.download = name;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+
+      document.getElementById("dj").onclick = function () {
+        if (!rows.length) return;
+        dl("harvester.json", "application/json", JSON.stringify(rows, null, 2));
+      };
+      document.getElementById("dc").onclick = function () {
+        if (!rows.length) return;
+        var keys = Object.keys(rows[0]);
+        var escCsv = function (v) {
+          var s = String(v ?? "");
+          if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+          return s;
+        };
+        var csv =
+          keys.join(",") +
+          "\r\n" +
+          rows
+            .map(function (r) {
+              return keys.map(function (k) { return escCsv(r[k]); }).join(",");
+            })
+            .join("\r\n");
+        dl("harvester.csv", "text/csv;charset=utf-8", csv);
+      };
+    })();
+  </script>
+</body>
+</html>
